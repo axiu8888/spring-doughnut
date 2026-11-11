@@ -151,20 +151,19 @@ public class InfluxDBResultMapper {
               object = clazz.newInstance();
             }
 
-            // 设置时间戳
+            // 设置时间戳（Number 视为 epoch=ns；字符串按 RFC3339 / 纳秒数字串）
             if (timestamp.equals(correspondingField.getName())) {
               Object value = row.get(i);
-
-              long time;
-              if (value instanceof Number) {
-                TimeColumn timeColumn = correspondingField.getAnnotation(TimeColumn.class);
-                long nanos = (timeColumn != null ? timeColumn.timeUnit() : measurement.timeUnit()).toNanos(1);
-                time = ((Number) value).longValue() / nanos;
-              } else {
-                time = InfluxTimeUtil.fromInfluxDBTimeFormat(value.toString());
-              }
-              if (correspondingField.getGenericType() instanceof Date) {
-                value = new Date(time);
+              TimeColumn timeColumn = correspondingField.getAnnotation(TimeColumn.class);
+              TimeUnit unit = timeColumn != null ? timeColumn.timeUnit() : measurement.timeUnit();
+              long time = InfluxTimeUtil.fromInfluxDBTime(value, unit);
+              if (Date.class.isAssignableFrom(correspondingField.getType())) {
+                value = new Date(InfluxTimeUtil.fromInfluxDBTime(value, TimeUnit.MILLISECONDS));
+              } else if (Instant.class.isAssignableFrom(correspondingField.getType())) {
+                long nanos = InfluxTimeUtil.toEpochNanos(value);
+                value = Instant.ofEpochSecond(
+                    Math.floorDiv(nanos, 1_000_000_000L),
+                    Math.floorMod(nanos, 1_000_000_000L));
               } else {
                 value = time;
               }
@@ -255,16 +254,33 @@ public class InfluxDBResultMapper {
       field.set(object, String.valueOf(value));
       return true;
     }
+    if (Date.class.isAssignableFrom(fieldType) && value instanceof Date) {
+      field.set(object, value);
+      return true;
+    }
+    if (Instant.class.isAssignableFrom(fieldType) && value instanceof Instant) {
+      field.set(object, value);
+      return true;
+    }
     if (Instant.class.isAssignableFrom(fieldType)) {
       Instant instant;
       if (value instanceof String) {
-        instant = Instant.from(ISO8601_FORMATTER.parse(String.valueOf(value)));
-      } else if (value instanceof Long) {
-        instant = Instant.ofEpochMilli((Long) value);
-      } else if (value instanceof Double) {
-        instant = Instant.ofEpochMilli(((Double) value).longValue());
+        try {
+          instant = Instant.parse(String.valueOf(value));
+        } catch (Exception ignore) {
+          instant = Instant.from(ISO8601_FORMATTER.parse(String.valueOf(value)));
+        }
+      } else if (value instanceof Number) {
+        long v = ((Number) value).longValue();
+        if (Math.abs(v) > 1_000_000_000_000_000L) {
+          instant = Instant.ofEpochSecond(
+              Math.floorDiv(v, 1_000_000_000L),
+              Math.floorMod(v, 1_000_000_000L));
+        } else {
+          instant = Instant.ofEpochMilli(v);
+        }
       } else {
-        throw new InfluxException("Unsupported type " + field.getClass() + " for field " + field.getName());
+        throw new InfluxException("Unsupported type " + value.getClass() + " for field " + field.getName());
       }
       field.set(object, instant);
       return true;

@@ -65,6 +65,12 @@ public class InfluxOptions {
   @Builder.Default
   InfluxApi.ResponseFormat responseFormat = InfluxApi.ResponseFormat.JSON;
   /**
+   * 查询结果 time 的 epoch 单位（h/m/s/ms/u/ns），默认 {@code ns}（完整纳秒）。
+   * 设为 {@code null} 或空串时不传 epoch，Influx 返回 RFC3339 字符串。
+   */
+  @Builder.Default
+  String queryEpoch = InfluxApi.EPOCH_NS;
+  /**
    * 日志等级
    */
   @Builder.Default

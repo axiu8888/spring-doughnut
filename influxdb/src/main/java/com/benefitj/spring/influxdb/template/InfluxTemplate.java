@@ -274,76 +274,78 @@ public interface InfluxTemplate {
   }
 
   /**
-   * 查询
-   *
-   * @param query 查询语句
-   * @return 返回查询结果
+   * 查询结果 time 的默认 epoch（来自 {@link InfluxOptions#getQueryEpoch()}，默认 {@code ns}）。
+   * 返回 null/空表示不传 epoch（RFC3339）。
+   */
+  default String getQueryEpoch() {
+    InfluxOptions options = getOptions();
+    if (options == null) {
+      return InfluxApi.EPOCH_NS;
+    }
+    String epoch = options.getQueryEpoch();
+    return StringUtils.isBlank(epoch) ? null : epoch;
+  }
+
+  /**
+   * 查询（默认 epoch=ns）
    */
   default Flowable<QueryResult> query(final String query) {
     return query(getDatabase(), query);
   }
 
   /**
-   * 查询
-   *
-   * @param db    数据库
-   * @param query 查询语句
-   * @return 返回查询结果
+   * 查询（默认 epoch）
    */
   default Flowable<QueryResult> query(String db, final String query) {
-    return getApi().query(db, query);
+    String epoch = getQueryEpoch();
+    if (epoch == null) {
+      return getApi().query(db, query);
+    }
+    return getApi().query(db, epoch, query);
   }
 
   /**
-   * 查询
-   *
-   * @param query     查询语句
-   * @param chunkSize 块大小
-   * @return 返回查询结果
+   * 查询（默认 epoch）
    */
   default Flowable<QueryResult> query(String query, int chunkSize) {
     return query(getDatabase(), query, chunkSize);
   }
 
   /**
-   * 查询
-   *
-   * @param db        数据库
-   * @param query     查询语句
-   * @param chunkSize 块大小
-   * @return 返回查询结果
+   * 查询（默认 epoch）
    */
   default Flowable<QueryResult> query(String db, String query, int chunkSize) {
     return query(db, query, chunkSize, null);
   }
 
   /**
-   * 查询
-   *
-   * @param db        数据库
-   * @param query     查询语句
-   * @param chunkSize 块大小
-   * @param params    参数
-   * @return 返回查询结果
+   * 查询（默认 epoch）
    */
-  Flowable<QueryResult> query(String db, String query, int chunkSize, String params);
+  default Flowable<QueryResult> query(String db, String query, int chunkSize, String params) {
+    return query(db, query, chunkSize, params, getQueryEpoch());
+  }
 
   /**
-   * 查询
-   *
-   * @param query 查询语句
-   * @return 返回查询结果
+   * 查询（显式 epoch；传 null 则 RFC3339）
+   */
+  Flowable<QueryResult> query(String db, String query, int chunkSize, String params, String epoch);
+
+  /**
+   * 管理类查询（无 db / 无 epoch），如 SHOW DATABASES。
    */
   QueryResult postQuery(String query);
 
   /**
-   * 查询
-   *
-   * @param db    数据库
-   * @param query 查询语句
-   * @return 返回查询结果
+   * 查询（默认 epoch）
    */
-  QueryResult postQuery(String db, String query);
+  default QueryResult postQuery(String db, String query) {
+    return postQuery(db, query, getQueryEpoch());
+  }
+
+  /**
+   * 查询（显式 epoch；传 null 则 RFC3339）
+   */
+  QueryResult postQuery(String db, String query, String epoch);
 
   /**
    * Ping the database.

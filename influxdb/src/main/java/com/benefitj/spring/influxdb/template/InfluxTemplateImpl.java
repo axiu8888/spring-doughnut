@@ -78,10 +78,15 @@ public class InfluxTemplateImpl implements InfluxTemplate {
   }
 
   @Override
-  public Flowable<QueryResult> query(String db, String query, int chunkSize, String params) {
+  public Flowable<QueryResult> query(String db, String query, int chunkSize, String params, String epoch) {
+    if (epoch == null || epoch.isEmpty()) {
       return params == null
           ? execute(getApi().query(db, query, chunkSize))
           : execute(getApi().query(db, query, chunkSize, params));
+    }
+    return params == null
+        ? execute(getApi().query(db, epoch, query, chunkSize))
+        : execute(getApi().query(db, epoch, query, chunkSize, params));
   }
 
   @Override
@@ -92,10 +97,15 @@ public class InfluxTemplateImpl implements InfluxTemplate {
   }
 
   @Override
-  public QueryResult postQuery(String db, String query) {
+  public QueryResult postQuery(String db, String query, String epoch) {
     query = decodeQuery(query);
-    log.debug("postQuery, db: {}, query: {}", db, query);
-    return execute(getApi().postQuery(db, URLEncoder.encode(query, StandardCharsets.UTF_8)), r -> r);
+    log.debug("postQuery, db: {}, epoch: {}, query: {}", db, epoch, query);
+    String encoded = URLEncoder.encode(query, StandardCharsets.UTF_8);
+    if (epoch == null || epoch.isEmpty()) {
+      return execute(getApi().postQuery(db, encoded), r -> r);
+    }
+    // 四参重载：params 传 null（三参 epoch 版会和 postQuery(db,query,params) 签名冲突）
+    return execute(getApi().postQuery(db, epoch, encoded, null), r -> r);
   }
 
   protected Flowable<QueryResult> execute(Flowable<Response<ResponseBody>> query) {

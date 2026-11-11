@@ -6,6 +6,7 @@ import com.benefitj.spring.influxdb.dto.QueryResult;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 数值转换
@@ -99,11 +100,26 @@ public interface ValueConverter {
   Object getValue(String column, Object defaultValue);
 
   /**
-   * 将时间戳转换为long类型
+   * 将时间戳转换为 long（<b>毫秒</b> epoch）。兼容原有调用方，勿改语义。
    */
   default long getTime() {
-    String time = getString(TIME);
-    return InfluxTimeUtil.fromInfluxDBTimeFormat(time);
+    Object raw = getValue(TIME, null);
+    if (raw == null) {
+      return InfluxTimeUtil.fromInfluxDBTimeFormat(getString(TIME));
+    }
+    return InfluxTimeUtil.fromInfluxDBTime(raw, TimeUnit.MILLISECONDS);
+  }
+
+  /**
+   * 将时间戳转换为 long（<b>纳秒</b> epoch）。
+   * 模板默认 {@code epoch=ns} 时可拿到完整纳秒；若未传 epoch（RFC3339）则受字符串精度限制。
+   */
+  default long getTimeNanos() {
+    Object raw = getValue(TIME, null);
+    if (raw == null) {
+      return InfluxTimeUtil.fromInfluxDBTimeFormatNanos(getString(TIME));
+    }
+    return InfluxTimeUtil.fromInfluxDBTime(raw, TimeUnit.NANOSECONDS);
   }
 
   /**

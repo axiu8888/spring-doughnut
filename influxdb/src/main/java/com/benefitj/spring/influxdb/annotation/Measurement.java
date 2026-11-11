@@ -39,5 +39,9 @@ public @interface Measurement {
 
   String retentionPolicy() default "autogen";
 
+  /**
+   * POJO {@code time} 字段的单位。写入时作为 Point precision 的时间含义；
+   * 查询映射时把 Influx 纳秒数字转到该单位。需要纳秒请设为 {@link TimeUnit#NANOSECONDS}。
+   */
   TimeUnit timeUnit() default TimeUnit.MILLISECONDS;
 }

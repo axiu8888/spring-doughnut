@@ -20,6 +20,10 @@ public interface InfluxApi {
   String EPOCH = "epoch";
   String CHUNK_SIZE = "chunk_size";
 
+  /** 查询结果 time 的 epoch 单位：h / m / s / ms / u / ns。不传则返回 RFC3339。 */
+  String EPOCH_MS = "ms";
+  String EPOCH_NS = "ns";
+
   @GET("ping")
   Flowable<Response<ResponseBody>> ping();
 
@@ -51,6 +55,7 @@ public interface InfluxApi {
                               @Field(value = Q, encoded = true) String query,
                               @Query(value = PARAMS, encoded = true) String params);
 
+  /** 不带 epoch：time 为 RFC3339 字符串。 */
   @GET("query")
   Flowable<QueryResult> query(@Query(DB) String db,
                               @Query(value = Q, encoded = true) String query);
@@ -66,6 +71,18 @@ public interface InfluxApi {
                                   @Field(value = Q, encoded = true) String query,
                                   @Query(value = PARAMS, encoded = true) String params);
 
+  /**
+   * 带 epoch 的 POST 查询。
+   * <p>不能再增加 {@code postQuery(db, epoch, query)} 三参重载，
+   * 会与 {@code postQuery(db, query, params)} 的 Java 签名冲突。
+   */
+  @POST("query")
+  @FormUrlEncoded
+  Flowable<QueryResult> postQuery(@Query(DB) String db,
+                                  @Query(EPOCH) String epoch,
+                                  @Field(value = Q, encoded = true) String query,
+                                  @Query(value = PARAMS, encoded = true) String params);
+
   @POST("query")
   @FormUrlEncoded
   Flowable<QueryResult> postQuery(@Field(value = Q, encoded = true) String query);
@@ -77,9 +94,25 @@ public interface InfluxApi {
                                          @Query(CHUNK_SIZE) int chunkSize);
 
   @Streaming
+  @GET("query?chunked=true")
+  Flowable<Response<ResponseBody>> query(@Query(DB) String db,
+                                         @Query(EPOCH) String epoch,
+                                         @Query(value = Q, encoded = true) String query,
+                                         @Query(CHUNK_SIZE) int chunkSize);
+
+  @Streaming
   @POST("query?chunked=true")
   @FormUrlEncoded
   Flowable<Response<ResponseBody>> query(@Query(DB) String db,
+                                         @Field(value = Q, encoded = true) String query,
+                                         @Query(CHUNK_SIZE) int chunkSize,
+                                         @Query(value = PARAMS, encoded = true) String params);
+
+  @Streaming
+  @POST("query?chunked=true")
+  @FormUrlEncoded
+  Flowable<Response<ResponseBody>> query(@Query(DB) String db,
+                                         @Query(EPOCH) String epoch,
                                          @Field(value = Q, encoded = true) String query,
                                          @Query(CHUNK_SIZE) int chunkSize,
                                          @Query(value = PARAMS, encoded = true) String params);

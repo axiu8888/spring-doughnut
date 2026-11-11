@@ -3,8 +3,8 @@ ext {
   springDependencyManagementVersion = "1.0.15.RELEASE"
   springIntegrationVersion = "5.5.19"
 
-//  springbootVersion = "3.2.2"
-//  springDependencyManagementVersion = "1.1.4"
+//  springbootVersion = "3.5.5"
+//  springDependencyManagementVersion = "1.1.7"
 //  springIntegrationVersion = "6.2.1"
 
   lombokVersion = "1.18.30"

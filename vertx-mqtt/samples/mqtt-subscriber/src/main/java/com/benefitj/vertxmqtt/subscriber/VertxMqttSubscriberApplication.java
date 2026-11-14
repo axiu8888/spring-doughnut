@@ -32,7 +32,7 @@ public class VertxMqttSubscriberApplication {
     log.info("{} 是否已连接: {}, {}"
         , client.getClientId()
         , client.isConnected()
-        , client.getHost() + ":" + client.getPort()
+        , client.remoteAddress()
     );
     // 订阅
     dispatcher.subscribe("/device/#", (topic, message) ->

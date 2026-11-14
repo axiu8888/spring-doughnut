@@ -1,5 +1,6 @@
 package com.benefitj.mybatisplus.entity.medicalevacuation;
 
+import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
@@ -20,11 +21,13 @@ public class BaseModel implements Serializable {
   /**
    * 当前页码,请先设置pageSize,否则使用默认的10
    */
-  public int currentPage;
+  @Builder.Default
+  public int currentPage = 1;
 
   /**
    * 每页显示多少条，默认10条
    */
+  @Builder.Default
   public int pageSize = 10;
 
   public int start;// (currentPage-1)*pageSize

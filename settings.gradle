@@ -45,14 +45,6 @@ include ":redis"
 include ":influxdb"
 
 /**
- * athenapdf 调用docker生成PDF
- */
-include(
-    ":athenapdf",
-    ":athenapdf:athenapdfservice"
-)
-
-/**
  * MinIO
  */
 include ":minio"
@@ -67,23 +59,13 @@ include ":quartz"
 // */
 //include ":freemarker"
 
-/**
- * MQTT的权限配置 、 mqtt与eventbus配置使用
- */
-include(
-    ":providers:mqtt-acl-redis",                 // emqx 权限配置
-)
-
 include(
     ":services:jmods-export",                    // 导出执行环境
     ":services:mybatisplus:mysql",               // mybatis: mysql
     ":services:mybatisplus:postgresql",          // mybatis: postgresql
-    ":services:mybatisplus:data-platform",       // mybatis: 数据平台
-    ":services:ws-chat",                         // PDF生成
     ":services:websocket-relay",                 // 代理中继
     ":services:file-server",                     // 文件服务
     ":services:nat-proxy",                       // NAT代理
-    ":services:collector-relay",                 // 采集器中继座
 )
 
 include ":examples"

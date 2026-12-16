@@ -10,12 +10,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
-import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -25,14 +26,19 @@ import java.util.Arrays;
 
 /**
  * JWT 配置
+ *
+ * Spring Security 6：WebSecurityConfigurerAdapter 已移除，改用 SecurityFilterChain Bean。
  */
 @ConditionalOnWebApplication
 @EnableHttpSecurityCustomizerConfiguration
 @EnableConfigurationProperties
 @EnableWebSecurity
-@EnableGlobalMethodSecurity(prePostEnabled = true)
+@EnableMethodSecurity(prePostEnabled = true)
 @Configuration
 public class JwtSecurityConfigurerAdapter extends AbstractWebSecurityConfigurerAdapter {
+
+  @Autowired(required = false)
+  private JwtAuthenticationProvider authenticationProvider;
 
   /**
    * 跨域
@@ -42,7 +48,6 @@ public class JwtSecurityConfigurerAdapter extends AbstractWebSecurityConfigurerA
   public CorsFilter corsFilter() {
     CorsConfiguration config = new CorsConfiguration();
     config.setAllowCredentials(true);
-    //config.addAllowedOrigin("*");
     config.addAllowedOriginPattern("*");
     config.addAllowedHeader("*");
     config.setMaxAge(36000L);
@@ -75,52 +80,46 @@ public class JwtSecurityConfigurerAdapter extends AbstractWebSecurityConfigurerA
    */
   @ConditionalOnMissingBean
   @Bean
-  public JwtAuthenticationProvider jwtAuthenticationProvider() {
-    return new JwtAuthenticationProvider();
+  public JwtAuthenticationProvider jwtAuthenticationProvider(@Lazy JwtUserDetailsService userDetailsService) {
+    return new JwtAuthenticationProvider(userDetailsService);
   }
 
-  @Lazy
-  @Autowired
-  public void configureAuthentication(AuthenticationManagerBuilder builder,
-                                      JwtUserDetailsService userDetailsService,
-                                      PasswordEncoder passwordEncoder) throws Exception {
-    builder
-        // 设置UserDetailsService
-        .userDetailsService(userDetailsService)
-        // 使用BCrypt进行密码的hash
-        .passwordEncoder(passwordEncoder);
-  }
-
+  /**
+   * AuthenticationManager（替代旧版 authenticationManagerBean()）
+   */
+  @ConditionalOnMissingBean
   @Bean
-  @Override
-  public AuthenticationManager authenticationManagerBean() throws Exception {
-    return super.authenticationManagerBean();
+  public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+    return configuration.getAuthenticationManager();
+  }
+
+  /**
+   * Security 过滤链（替代旧版 configure(HttpSecurity)）
+   */
+  @ConditionalOnMissingBean
+  @Bean
+  public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    return buildFilterChain(http);
   }
 
   @Override
-  protected void configure(AuthenticationManagerBuilder auth) throws Exception {
-    auth.authenticationProvider(jwtAuthenticationProvider());
-  }
-
-  @Override
-  protected void configure0(HttpSecurity httpSecurity) throws Exception {
-    httpSecurity
+  protected void configure0(HttpSecurity http) throws Exception {
+    http
         // 由于使用的是JWT，这里不需要csrf
-        .csrf().disable()
+        .csrf(csrf -> csrf.disable())
         // 基于token，所以不需要session
-        .sessionManagement().sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-        .and()
-        .authorizeRequests().anyRequest().authenticated();
+        .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        // 注册自定义认证 Provider
+        .authenticationProvider(authenticationProvider)
+        .authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+        // 禁用缓存
+        .headers(headers -> headers.cacheControl(cache -> cache.disable()));
     // 配置filter
-    loadFilters(httpSecurity);
-    // 禁用缓存
-    httpSecurity.headers().cacheControl().disable();
+    loadFilters(http);
   }
 
   /**
    * 配置filter
-   *
-   * @param httpSecurity
    */
   public void loadFilters(HttpSecurity httpSecurity) {
     httpSecurity.addFilterBefore(jwtTokenAuthenticationProcessingFilter(), UsernamePasswordAuthenticationFilter.class);

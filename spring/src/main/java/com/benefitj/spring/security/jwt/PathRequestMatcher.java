@@ -1,11 +1,11 @@
 package com.benefitj.spring.security.jwt;
 
 import org.springframework.http.HttpMethod;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
@@ -35,7 +35,9 @@ public class PathRequestMatcher implements RequestMatcher {
   public static OrRequestMatcher create(Map<String, HttpMethod> paths) {
     final List<RequestMatcher> matcherList = new LinkedList<>();
     paths.forEach((path, method) ->
-        matcherList.add(new AntPathRequestMatcher(path, method != null ? method.name() : null)));
+        matcherList.add(method != null
+            ? PathPatternRequestMatcher.withDefaults().matcher(method, path)
+            : PathPatternRequestMatcher.withDefaults().matcher(path)));
     return new OrRequestMatcher(matcherList);
   }
 

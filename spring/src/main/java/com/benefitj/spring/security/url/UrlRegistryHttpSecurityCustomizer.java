@@ -20,7 +20,7 @@ public class UrlRegistryHttpSecurityCustomizer implements HttpSecurityCustomizer
     List<UrlRegistryConfigurerCustomizer> customizers = getUrlRegistryConfigurerCustomizer();
     if (!CollectionUtils.isEmpty(customizers)) {
       for (UrlRegistryConfigurerCustomizer customizer : customizers) {
-        security.authorizeRequests(customizer);
+        security.authorizeHttpRequests(customizer);
       }
     }
   }

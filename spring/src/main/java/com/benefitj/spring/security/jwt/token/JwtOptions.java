@@ -1,16 +1,15 @@
 package com.benefitj.spring.security.jwt.token;
 
-import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.security.Keys;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import java.util.Base64;
 
 @ConfigurationProperties(prefix = "spring.security.jwt")
 public class JwtOptions {
 
-  private static final SecretKey KEY = Keys.secretKeyFor(SignatureAlgorithm.HS512);
+  private static final SecretKey KEY = generateKey();
   private static final String SIGNING_KEY;
 
   /**
@@ -24,6 +23,16 @@ public class JwtOptions {
 
   static {
     SIGNING_KEY = Base64.getEncoder().encodeToString(KEY.getEncoded());
+  }
+
+  private static SecretKey generateKey() {
+    try {
+      KeyGenerator generator = KeyGenerator.getInstance("HmacSHA512");
+      generator.init(512);
+      return generator.generateKey();
+    } catch (Exception e) {
+      throw new IllegalStateException("Failed to generate JWT signing key", e);
+    }
   }
 
   /**

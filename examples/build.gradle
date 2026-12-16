@@ -39,8 +39,8 @@ dependencies {
       //"mysql:mysql-connector-java:8.0.23",
       //"com.alibaba:druid-spring-boot-starter:1.2.5",
 
-      "io.springfox:springfox-boot-starter:${swaggerVersion}",
-      "com.github.xiaoymin:knife4j-openapi2-spring-boot-starter:${knife4jVersion}",
+      "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}",
+      "com.github.xiaoymin:knife4j-openapi3-jakarta-spring-boot-starter:${knife4jVersion}",
 
   ].forEach {
     implementation(it)

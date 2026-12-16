@@ -53,8 +53,8 @@ public class QueryBodyArgumentResolver implements CustomHandlerMethodArgumentRes
                 ? name.replaceFirst(prefix, "")
                 : name
             , values.length == 1 ? values[0] : values.length != 0 ? values : null));
-    Object condition = json.toJavaObject(((ParameterizedType) parameter.getGenericParameterType()).getActualTypeArguments()[0]);
-    QueryRequest request = json.toJavaObject(getBodyType());
+    Object condition = json.to(((ParameterizedType) parameter.getGenericParameterType()).getActualTypeArguments()[0]);
+    QueryRequest request = json.to(getBodyType());
     request.setCondition(condition);
     request.setParameters(json);
     return request;

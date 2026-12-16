@@ -1,6 +1,3 @@
-org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
-  com.benefitj.spring.ctx.SpringCtxHolderInitializer,\
-  com.benefitj.spring.listener.AutoAppStateConfiguration,\
-  com.benefitj.spring.websocket.AutoWebSocketConfiguration
-
-#org.springframework.context.ApplicationListener=\
+# Boot 3 起 EnableAutoConfiguration 已迁移至:
+# META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports
+# 其他类型的 spring.factories 条目(Boot 3 仍支持)保留在此

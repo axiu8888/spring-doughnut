@@ -1,6 +1,5 @@
 package com.benefitj.spring.security.jwt;
 
-import com.benefitj.core.EnumHelper;
 import com.benefitj.spring.security.jwt.token.JwtToken;
 import com.benefitj.spring.security.jwt.token.JwtTokenManager;
 import org.apache.commons.lang3.StringUtils;
@@ -14,10 +13,10 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import javax.servlet.FilterChain;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
@@ -61,7 +60,7 @@ public class JwtTokenAuthenticationProcessingFilter extends OncePerRequestFilter
     String header = tokenManager.getJwtOptions().getTokenHeader();
     String rawToken = request.getHeader(header);
     if (StringUtils.isBlank(rawToken)
-        || EnumHelper.nameEquals(HttpMethod.OPTIONS, request.getMethod())
+        || HttpMethod.OPTIONS.matches(request.getMethod())
         || !getRequestMatcher().matches(request)) {
       response.setCharacterEncoding(StandardCharsets.UTF_8.name());
       chain.doFilter(request, response);

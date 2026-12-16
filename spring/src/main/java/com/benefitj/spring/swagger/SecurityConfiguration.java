@@ -37,7 +37,7 @@ public class SecurityConfiguration {
           "/**/actuator/**",
           "/**/favicon.ico"
       };
-      registry.antMatchers(ignorePaths).permitAll();
+      registry.requestMatchers(ignorePaths).permitAll();
     };
   }
 

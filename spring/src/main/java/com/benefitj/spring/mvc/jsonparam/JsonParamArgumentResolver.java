@@ -14,7 +14,7 @@ import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.Charset;
 
 /**
@@ -45,7 +45,7 @@ public class JsonParamArgumentResolver implements CustomHandlerMethodArgumentRes
       if (json == null) {
         if (request.getInputStream().available() > 0) {
           try {
-            Charset encoding = Charset.forName(StringUtils.defaultString(request.getCharacterEncoding(), "UTF-8"));
+            Charset encoding = Charset.forName(StringUtils.defaultIfBlank(request.getCharacterEncoding(), "UTF-8"));
             String body = IOUtils.readAsString(request.getInputStream(), encoding, false);
             request.setAttribute(ATTRIBUTE_BODY, body);
             json = JSON.parseObject(body);

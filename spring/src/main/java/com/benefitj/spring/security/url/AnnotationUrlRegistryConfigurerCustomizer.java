@@ -6,7 +6,7 @@ import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.ExpressionUrlAuthorizationConfigurer;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 
@@ -38,7 +38,7 @@ public class AnnotationUrlRegistryConfigurerCustomizer implements BeanPostProces
   }
 
   @Override
-  public void customize(ExpressionUrlAuthorizationConfigurer<HttpSecurity>.ExpressionInterceptUrlRegistry registry) {
+  public void customize(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry registry) {
     // all method permit
     register(registry, null);
     register(registry, MappingType.GET);
@@ -48,7 +48,7 @@ public class AnnotationUrlRegistryConfigurerCustomizer implements BeanPostProces
     register(registry, MappingType.PATCH);
   }
 
-  public void register(ExpressionUrlAuthorizationConfigurer<HttpSecurity>.ExpressionInterceptUrlRegistry registry, MappingType type) {
+  public void register(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry registry, MappingType type) {
     // post method permit
     String[] antPatterns = getAllMetadata().stream()
         .filter(m -> match(m.getMethodTypes(), type))
@@ -57,9 +57,9 @@ public class AnnotationUrlRegistryConfigurerCustomizer implements BeanPostProces
         .toArray(String[]::new);
     if (antPatterns.length > 0) {
       if (type != null) {
-        registry.antMatchers(type.getHttpMethod(), antPatterns).permitAll();
+        registry.requestMatchers(type.getHttpMethod(), antPatterns).permitAll();
       } else {
-        registry.antMatchers(antPatterns).permitAll();
+        registry.requestMatchers(antPatterns).permitAll();
       }
     }
   }

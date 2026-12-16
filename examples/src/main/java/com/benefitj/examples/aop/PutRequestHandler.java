@@ -11,10 +11,10 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.multipart.MultipartFile;
 
-import javax.servlet.ServletInputStream;
-import javax.servlet.ServletRequest;
-import javax.servlet.ServletResponse;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.ServletInputStream;
+import jakarta.servlet.ServletRequest;
+import jakarta.servlet.ServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -93,7 +93,7 @@ public class PutRequestHandler implements WebPointCutHandler, Function<Method, P
 
   public boolean support(JoinPoint joinPoint) {
     final HttpServletRequest request = getRequest();
-    if (HttpMethod.resolve(request.getMethod()) != HttpMethod.PUT) {
+    if (!"PUT".equals(request.getMethod())) {
       return false;
     }
 

@@ -6,13 +6,16 @@ import io.jsonwebtoken.*;
 import io.jsonwebtoken.impl.DefaultClaims;
 import io.jsonwebtoken.impl.DefaultHeader;
 import io.jsonwebtoken.impl.DefaultJwt;
+import io.jsonwebtoken.security.Keys;
+import io.jsonwebtoken.security.MacAlgorithm;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import javax.annotation.Nullable;
-import javax.servlet.http.HttpServletRequest;
+import javax.crypto.SecretKey;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Base64;
@@ -98,7 +101,7 @@ public class JwtTokenManager {
    * @return 返回生成的JWT token
    */
   public static String generate(JwtToken token, Long expiration, String secretKey) {
-    return generate(token, expiration, SignatureAlgorithm.HS512, secretKey);
+    return generate(token, expiration, Jwts.SIG.HS512, secretKey);
   }
 
   /**
@@ -106,22 +109,23 @@ public class JwtTokenManager {
    *
    * @param expiration 超时时长(分钟)
    * @param algo       加密算法
-   * @param secretKey  秘钥
+   * @param secretKey  秘钥(Base64 编码)
    * @return 返回生成的JWT token
    */
-  public static String generate(JwtToken token, Long expiration, SignatureAlgorithm algo, String secretKey) {
+  public static String generate(JwtToken token, Long expiration, MacAlgorithm algo, String secretKey) {
     LocalDateTime currentTime = LocalDateTime.now();
     JwtBuilder builder = Jwts.builder()
-        .setHeader((Map<String, Object>) token.getHeader())
-        .setClaims(token.getBody())
-        .setId(generateId())
+        .header().add((Map<String, Object>) token.getHeader()).and()
+        .claims(token.getPayload())
+        .id(generateId())
         // 签发时间
-        .setIssuedAt(Date.from(currentTime.atZone(ZoneId.systemDefault()).toInstant()));
+        .issuedAt(Date.from(currentTime.atZone(ZoneId.systemDefault()).toInstant()));
     if (expiration != null && !expiration.equals(0L)) {
-      builder.setExpiration(Date.from(
+      builder.expiration(Date.from(
           currentTime.plusSeconds(expiration).atZone(ZoneId.systemDefault()).toInstant()));
     }
-    return builder.signWith(algo, secretKey).compact();
+    SecretKey key = Keys.hmacShaKeyFor(Base64.getDecoder().decode(secretKey));
+    return builder.signWith(key, algo).compact();
   }
 
   /**
@@ -213,15 +217,16 @@ public class JwtTokenManager {
     if (StringUtils.isBlank(token)) {
       return null;
     }
-    Jwt<Header, Claims> jwt;
+    Jwt<? extends Header, Claims> jwt;
     try {
       token = token.startsWith(JWT_PREFIX)
           ? token.replaceFirst(JWT_PREFIX, "")
           : token;
-      jwt = (Jwt<Header, Claims>) Jwts.parser()
-          .setSigningKey(getJwtProperty().getSigningKey())
+      SecretKey key = Keys.hmacShaKeyFor(Base64.getDecoder().decode(getJwtProperty().getSigningKey()));
+      jwt = Jwts.parser()
+          .verifyWith(key)
           .build()
-          .parse(token);
+          .parseSignedClaims(token);
     } catch (ExpiredJwtException e) {
       if (!allowExpired) {
         throw e;
@@ -244,7 +249,7 @@ public class JwtTokenManager {
     JwtToken jwtToken = createToken();
     jwtToken.setRawToken(token);
     jwtToken.getHeader().putAll(jwt.getHeader());
-    jwtToken.getBody().putAll(jwt.getBody());
+    jwtToken.getPayload().putAll(jwt.getPayload());
     if (!ignoreRefresh && jwtToken.isRefresh()) {
       throw new UnsupportedJwtException("The token is wrong");
     }

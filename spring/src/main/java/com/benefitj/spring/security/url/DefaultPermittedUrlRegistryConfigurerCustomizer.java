@@ -3,7 +3,7 @@ package com.benefitj.spring.security.url;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.ExpressionUrlAuthorizationConfigurer;
+import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 
 import java.util.stream.Stream;
 
@@ -19,10 +19,10 @@ public class DefaultPermittedUrlRegistryConfigurerCustomizer implements UrlRegis
   private String ignorePath;
 
   @Override
-  public void customize(ExpressionUrlAuthorizationConfigurer<HttpSecurity>.ExpressionInterceptUrlRegistry registry) {
+  public void customize(AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry registry) {
     // 允许对于网站静态资源的无授权访问
     String[] ignoreUris = getIgnoreUris();
-    registry.antMatchers(ignoreUris).permitAll();
+    registry.requestMatchers(ignoreUris).permitAll();
   }
 
   public String[] getIgnoreUris() {

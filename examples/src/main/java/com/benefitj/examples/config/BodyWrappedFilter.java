@@ -14,10 +14,10 @@ import com.benefitj.spring.mvc.matcher.OrRequestMatcher;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import javax.servlet.FilterChain;
-import javax.servlet.ServletException;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -41,8 +41,8 @@ public class BodyWrappedFilter extends OncePerRequestFilter {
       return;
     }
     //"Content-Disposition"
-    HttpMethod method = HttpMethod.resolve(request.getMethod());
-    if (method == HttpMethod.POST || method == HttpMethod.PUT) {
+    String method = request.getMethod();
+    if ("POST".equals(method) || "PUT".equals(method)) {
       for (Map.Entry<OrRequestMatcher, AnnotationMetadata> entry : searcher.getApis().entrySet()) {
         if (entry.getKey().matches(request)) {
           JsonBodyRequest annotation = entry.getValue().getAnnotations(JsonBodyRequest.class).get(0);

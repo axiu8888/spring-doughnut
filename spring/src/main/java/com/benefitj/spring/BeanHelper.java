@@ -33,7 +33,7 @@ public class BeanHelper {
           return (T) c.newInstance();
         }
       }
-      return (T) klass.newInstance();
+      return (T) klass.getDeclaredConstructor().newInstance();
     } catch (Exception e) {
       throw new IllegalStateException(CatchUtils.findRoot(e));
     }

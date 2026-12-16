@@ -7,8 +7,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.SuperBuilder;
 
-import javax.persistence.Column;
-import javax.persistence.Id;
+import jakarta.persistence.Column;
+import jakarta.persistence.Id;
 import java.io.Serializable;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -17,7 +17,7 @@ import java.util.Date;
 @SuperBuilder
 @NoArgsConstructor
 @Data
-@javax.persistence.Table(name = "HS_REPORT_TASK")
+@jakarta.persistence.Table(name = "HS_REPORT_TASK")
 public class HsReportTaskEntity extends MysqlBase implements Serializable {
   @Id
   String zid;              //唯一标识，与在mongodb中报告的id一致，由报告类型查询对应的表

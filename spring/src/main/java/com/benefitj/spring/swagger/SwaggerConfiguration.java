@@ -7,10 +7,15 @@ import com.benefitj.core.Utils;
 import com.benefitj.spring.ctx.EnableSpringCtxInit;
 import com.benefitj.spring.ctx.SpringCtxHolder;
 import com.benefitj.spring.listener.EnableAppStateListener;
-import io.swagger.annotations.ApiOperation;
+import io.swagger.v3.oas.models.Components;
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Contact;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -19,37 +24,24 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.event.EventListener;
-import springfox.documentation.builders.ApiInfoBuilder;
-import springfox.documentation.builders.PathSelectors;
-import springfox.documentation.builders.RequestHandlerSelectors;
-import springfox.documentation.oas.annotations.EnableOpenApi;
-import springfox.documentation.service.*;
-import springfox.documentation.spi.DocumentationType;
-import springfox.documentation.spi.service.contexts.SecurityContext;
-import springfox.documentation.spring.web.plugins.Docket;
 
 import java.net.Inet4Address;
 import java.net.InetAddress;
-import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 接口文档配置
+ * 接口文档配置（Spring Boot 3 起基于 springdoc-openapi / OpenAPI 3）
  */
 @ConditionalOnWebApplication
 @EnableSpringCtxInit
 @EnableAppStateListener
-@EnableOpenApi
 @Configuration
 @Slf4j
 public class SwaggerConfiguration {
 
   @Value("#{@environment['springfox.documentation.swagger.security.name'] ?: 'Authorization'}")
   private String name;
-
-  @Value("#{@environment['springfox.documentation.swagger.doc-type'] ?: 'OAS_30'}")
-  private SwaggerDocType docType = SwaggerDocType.OAS_30;
 
   @Value("#{@environment['app.start-print.delay'] ?: 3000L}")
   private Long delay;
@@ -61,76 +53,47 @@ public class SwaggerConfiguration {
   }
 
   /**
-   * ApiInfo
+   * OpenAPI 定义（替代 springfox 的 Docket/ApiInfo）
    */
   @ConditionalOnMissingBean
   @Bean
-  public ApiInfo apiInfo(SwaggerApiInfo info) {
-    SwaggerApiInfo.Contact contact = info.getContact();
-    return new ApiInfoBuilder()
+  public OpenAPI openAPI(SwaggerApiInfo info) {
+    SwaggerApiInfo.Contact c = info.getContact();
+    Contact contact = new Contact()
+        .name(c.getName())
+        .url(c.getUrl())
+        .email(c.getEmail());
+    Info apiInfo = new Info()
         .title(info.getTitle())
         .description(info.getDescription())
-        .termsOfServiceUrl(info.getTermsOfServiceUrl())
-        .contact(new Contact(contact.getName(), contact.getUrl(), contact.getEmail()))
+        .termsOfService(info.getTermsOfServiceUrl())
+        .contact(contact)
         .version(info.getVersion())
-        .license(info.getLicense())
-        .licenseUrl(info.getLicenseUrl())
-        .build();
-  }
+        .license(new License().name(info.getLicense()).url(info.getLicenseUrl()));
 
-  @ConditionalOnMissingBean
-  @Bean
-  public Docket docket(ApiInfo apiInfo,
-                       @Autowired(required = false) List<SecurityScheme> securitySchemes,
-                       @Autowired(required = false) List<SecurityContext> securityContexts) {
-    return new Docket(docType != null ? docType.getType() : DocumentationType.SWAGGER_2)
-        .useDefaultResponseMessages(false)
-        .forCodeGeneration(true)
-        .select()
-        .apis(RequestHandlerSelectors.withMethodAnnotation(ApiOperation.class))
-        .paths(PathSelectors.any())
-        .build()
-        .apiInfo(apiInfo)
-        .securitySchemes(securitySchemes)
-        .securityContexts(securityContexts);
-  }
+    OpenAPI openAPI = new OpenAPI().info(apiInfo);
 
-  /**
-   * 修复高版本的bug
-   */
-  @ConditionalOnMissingBean
-  @Bean
-  public SpringfoxFixedBug springfoxFixedBug() {
-    return new SpringfoxFixedBug();
+    // 是否启用请求头授权（对应旧版 springfox.documentation.swagger.security.nameEnable）
+    boolean securityEnabled = Boolean.parseBoolean(
+        SpringCtxHolder.getEnvProperty("springfox.documentation.swagger.security.nameEnable", "false"));
+    if (securityEnabled && StringUtils.isNotBlank(name)) {
+      openAPI.setComponents(new Components().addSecuritySchemes(
+          name, new SecurityScheme().type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER).name(name)));
+      openAPI.addSecurityItem(new SecurityRequirement().addList(name));
+    }
+    return openAPI;
   }
 
   /***
    * oauth2配置
    * 需要增加swagger授权回调地址
-   * http://localhost:8888/webjars/springfox-swagger-ui/o2c.html
+   * http://localhost:8888/webjars/swagger-ui/o2c.html
    */
   @ConditionalOnProperty(prefix = "springfox.documentation.swagger.security", name = "nameEnable", matchIfMissing = false)
-  @ConditionalOnMissingBean
+  @ConditionalOnMissingBean(name = "securityScheme")
   @Bean
   public SecurityScheme securityScheme() {
-    return new ApiKey(name, name, "header");
-  }
-
-  /**
-   * 新增 securityContexts 保持登录状态
-   */
-  @ConditionalOnMissingBean
-  @Bean
-  public SecurityContext authSecurityContext() {
-    return SecurityContext.builder()
-        .securityReferences(Collections.singletonList(
-            new SecurityReference(name,
-                new AuthorizationScope[]{
-                    new AuthorizationScope("global", "accessEverything"),
-                }))
-        )
-        .forPaths(PathSelectors.regex("^(?!auth).*$"))
-        .build();
+    return new SecurityScheme().type(SecurityScheme.Type.APIKEY).in(SecurityScheme.In.HEADER).name(name);
   }
 
   @EventListener(ApplicationReadyEvent.class)
@@ -158,7 +121,7 @@ public class SwaggerConfiguration {
       String port = SpringCtxHolder.getServerPort();
       String ctxPath = SpringCtxHolder.getServerContextPath();
       String path = Utils.isEndWiths(ctxPath, "/") ? ctxPath.substring(0, ctxPath.length() - 1) : ctxPath;
-      String swaggerBaseUrl = SpringCtxHolder.getEnvProperty("springfox.documentation.swagger-ui.base-url", "");
+      String swaggerBaseUrl = SpringCtxHolder.getEnvProperty("springdoc.swagger-ui.path", "");
       swaggerBaseUrl = Utils.withs(swaggerBaseUrl, "/", "/");
       String address = ip + ":" + port + path;
       log.info("\n---------------------------------------------------------------------------------\n\t" +
@@ -173,4 +136,3 @@ public class SwaggerConfiguration {
   }
 
 }
-

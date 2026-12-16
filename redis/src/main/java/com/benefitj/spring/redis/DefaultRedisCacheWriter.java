@@ -16,6 +16,7 @@ import org.springframework.util.Assert;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -109,6 +110,16 @@ public class DefaultRedisCacheWriter implements RedisCacheWriter {
   }
 
   /*
+   * Spring Data Redis 3.5+ 新增的异步批量写入方法。
+   * 本定制类未持有官方的异步连接组件，采用与 put 等价的同步写入实现。
+   */
+  @Override
+  public CompletableFuture<Void> store(String name, byte[] key, byte[] value, @Nullable Duration ttl) {
+    put(name, key, value, ttl);
+    return CompletableFuture.completedFuture(null);
+  }
+
+  /*
    * (non-Javadoc)
    * @see org.springframework.data.redis.cache.RedisCacheWriter#get(java.lang.String, byte[])
    */
@@ -129,6 +140,15 @@ public class DefaultRedisCacheWriter implements RedisCacheWriter {
     }
 
     return result;
+  }
+
+  /*
+   * Spring Data Redis 3.5+ 新增的异步读取方法。
+   * 本类未覆盖 supportsAsyncRetrieve()（默认 false），采用同步读取并包装为已完成的 Future。
+   */
+  @Override
+  public CompletableFuture<byte[]> retrieve(String name, byte[] key, @Nullable Duration ttl) {
+    return CompletableFuture.completedFuture(get(name, key));
   }
 
   /*

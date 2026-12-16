@@ -26,8 +26,8 @@ subprojects {
       ].forEach {
         implementation(it) {
           exclude(module: "quartz")
-          exclude group: "io.springfox", module: "springfox-boot-starter"
-          exclude group: "com.github.xiaoymin", module: "knife4j-openapi2-spring-boot-starter"
+          exclude group: "org.springdoc", module: "springdoc-openapi-starter-webmvc-ui"
+          exclude group: "com.github.xiaoymin", module: "knife4j-openapi3-jakarta-spring-boot-starter"
         }
       }
     }

@@ -3,7 +3,7 @@ package com.benefitj.spring.mvc.matcher;
 
 import org.springframework.util.Assert;
 
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Arrays;
 import java.util.List;
 
